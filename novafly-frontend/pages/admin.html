@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Novafly</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+    <nav class="bg-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex justify-between items-center">
+                <a href="../index.html" class="text-2xl font-bold text-blue-600">✈️ Novafly Admin</a>
+                <div class="space-x-4">
+                    <a href="flights.html" class="text-gray-600 hover:text-blue-600">Flights</a>
+                    <button onclick="handleLogout()" class="text-red-600 hover:text-red-700">Logout</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <h1 class="text-3xl font-bold mb-8">Admin Dashboard</h1>
+        
+        <div id="stats" class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow p-6">
+                <p class="text-gray-600 mb-2">Total Users</p>
+                <p id="totalUsers" class="text-3xl font-bold text-blue-600">-</p>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6">
+                <p class="text-gray-600 mb-2">Total Bookings</p>
+                <p id="totalBookings" class="text-3xl font-bold text-green-600">-</p>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6">
+                <p class="text-gray-600 mb-2">Total Revenue</p>
+                <p id="totalRevenue" class="text-3xl font-bold text-purple-600">-</p>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6">
+                <p class="text-gray-600 mb-2">Total Flights</p>
+                <p id="totalFlights" class="text-3xl font-bold text-orange-600">-</p>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow p-6">
+            <h2 class="text-xl font-bold mb-4">Recent Bookings</h2>
+            <div id="recentBookings" class="space-y-2">Loading...</div>
+        </div>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script>
+        if (!isLoggedIn() || !isAdmin()) {
+            window.location.href = 'login.html';
+        }
+        
+        async function loadDashboard() {
+            try {
+                const response = await apiRequest(API_ENDPOINTS.ADMIN_DASHBOARD);
+                if (response.success) {
+                    const { stats, recentBookings } = response.data;
+                    document.getElementById('totalUsers').textContent = stats.totalUsers;
+                    document.getElementById('totalBookings').textContent = stats.totalBookings;
+                    document.getElementById('totalRevenue').textContent = formatCurrency(stats.totalRevenue);
+                    document.getElementById('totalFlights').textContent = stats.totalFlights;
+                    
+                    document.getElementById('recentBookings').innerHTML = recentBookings.map(b => `
+                        <div class="border-b py-2">
+                            <span class="font-semibold">${b.booking_reference}</span> - 
+                            ${b.user_name} - ${b.flight_number} - 
+                            <span class="text-green-600">${formatCurrency(b.total_amount)}</span>
+                        </div>
+                    `).join('') || 'No recent bookings';
+                }
+            } catch (error) {
+                showNotification('Failed to load dashboard', 'error');
+            }
+        }
+        
+        function handleLogout() {
+            removeAuthToken();
+            window.location.href = '../index.html';
+        }
+        
+        loadDashboard();
+    </script>
+</body>
+</html>

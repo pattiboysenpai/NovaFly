@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flight Details - Novafly</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+    <nav class="bg-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex justify-between items-center">
+                <a href="../index.html" class="text-2xl font-bold text-blue-600">✈️ Novafly</a>
+                <a href="flights.html" class="text-gray-600 hover:text-blue-600">← Back to Flights</a>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="max-w-4xl mx-auto px-4 py-8">
+        <div id="loading" class="text-center py-12">
+            <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        </div>
+        
+        <div id="flightDetails" class="hidden">
+            <div class="bg-white rounded-lg shadow-lg p-8 mb-6">
+                <h1 id="flightTitle" class="text-3xl font-bold mb-6"></h1>
+                <div id="flightInfo" class="space-y-4"></div>
+                <div class="mt-8" id="bookingSection"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const flightId = urlParams.get('id');
+        
+        if (!flightId) {
+            window.location.href = 'flights.html';
+        }
+        
+        async function loadFlightDetails() {
+            try {
+                const response = await apiRequest(API_ENDPOINTS.FLIGHT_BY_ID(flightId));
+                if (response.success) {
+                    displayFlightDetails(response.data.flight);
+                }
+            } catch (error) {
+                showNotification('Failed to load flight details', 'error');
+            }
+        }
+        
+        function displayFlightDetails(flight) {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('flightDetails').classList.remove('hidden');
+            
+            document.getElementById('flightTitle').textContent = `${flight.airline} - ${flight.flight_number}`;
+            
+            document.getElementById('flightInfo').innerHTML = `
+                <div class="grid grid-cols-2 gap-6">
+                    <div><strong>From:</strong> ${flight.origin}</div>
+                    <div><strong>To:</strong> ${flight.destination}</div>
+                    <div><strong>Departure:</strong> ${formatDateTime(flight.departure_time)}</div>
+                    <div><strong>Arrival:</strong> ${formatDateTime(flight.arrival_time)}</div>
+                    <div><strong>Duration:</strong> ${Math.floor(flight.duration/60)}h ${flight.duration%60}m</div>
+                    <div><strong>Available Seats:</strong> ${flight.available_seats} of ${flight.total_seats}</div>
+                </div>
+                <div class="mt-6 pt-6 border-t">
+                    <h3 class="text-xl font-semibold mb-4">Pricing</h3>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="p-4 border rounded-lg">
+                            <p class="text-gray-600">Economy</p>
+                            <p class="text-2xl font-bold">${formatCurrency(flight.economy_price)}</p>
+                        </div>
+                        <div class="p-4 border rounded-lg">
+                            <p class="text-gray-600">Business</p>
+                            <p class="text-2xl font-bold">${formatCurrency(flight.business_price)}</p>
+                        </div>
+                        <div class="p-4 border rounded-lg">
+                            <p class="text-gray-600">First Class</p>
+                            <p class="text-2xl font-bold">${formatCurrency(flight.first_class_price)}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            if (isLoggedIn()) {
+                document.getElementById('bookingSection').innerHTML = `
+                    <button onclick="window.location.href='booking.html?flight_id=${flight.id}'" 
+                        class="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition">
+                        Book This Flight
+                    </button>
+                `;
+            } else {
+                document.getElementById('bookingSection').innerHTML = `
+                    <a href="login.html" class="block w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition text-center">
+                        Login to Book
+                    </a>
+                `;
+            }
+        }
+        
+        loadFlightDetails();
+    </script>
+</body>
+</html>
